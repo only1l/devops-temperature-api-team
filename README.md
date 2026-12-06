@@ -31,3 +31,38 @@ python -m unittest discover -s tests -v
 ```
 
 GitHub Actions выполняет эти проверки при push в `main` и в pull request с целевой веткой `main`. Ошибка теста или замечание Ruff приводят к неуспешному завершению задания. [Конфигурация CI](.github/workflows/ci.yml) · [История проверок](https://github.com/only1l/devops-temperature-api-team/actions)
+
+## Запуск в Docker Compose
+
+Мы взяли Dockerfile из [исходного проекта](https://github.com/only1l/devops-temperature-api). В командной версии Compose собирает образ `temperature-api-team:v1.0.0` и запускает сервис `api`. Для запуска нужны Docker с Linux-контейнерами и Docker Compose v2 или новее.
+
+В корне репозитория выполните команды и дождитесь статуса `healthy`.
+
+```sh
+docker compose up -d
+docker compose ps
+```
+
+Если установлен совместимый исполняемый файл `docker-compose`, команда запуска — `docker-compose up -d`. Для остановки выполните `docker compose down`.
+
+Порт 8000 контейнера доступен на `127.0.0.1:8000`. Если порт занят, добавьте `API_PORT=18000` в локальный файл `.env` рядом с `docker-compose.yml`, повторите запуск и укажите порт 18000 в запросах ниже.
+
+### Проверка контейнера
+
+В Windows PowerShell используйте `curl.exe`. Ключ `-i` выводит код и заголовки HTTP перед телом ответа.
+
+```sh
+curl -i "http://127.0.0.1:8000/health"
+curl -i "http://127.0.0.1:8000/api/convert?value=20&from=c&to=f"
+curl -i "http://127.0.0.1:8000/api/convert?value=bad&from=c&to=f"
+```
+
+| Запрос | HTTP | Ожидаемое тело ответа |
+| --- | ---: | --- |
+| Проверка работоспособности | 200 | `{"status": "ok", "version": "1.0.0"}` |
+| Перевод 20 °C в °F | 200 | `{"value": 20.0, "from": "c", "to": "f", "result": 68.0}` |
+| Строка вместо числа | 400 | `{"error": "value must be a finite number"}` |
+
+### Версия образа
+
+Перед сборкой в окружении или в `.env` можно задать `IMAGE_TAG` для тега образа, `APP_VERSION` для версии в ответе `/health` и `VCS_REF` для ревизии исходников. В локальной сборке по умолчанию используются `v1.0.0`, `1.0.0` и `local`. Чтобы связать образ с конкретным коммитом, задайте `VCS_REF` равным выводу `git rev-parse HEAD` и выполните `docker compose up -d --build`. В образе появится метка `org.opencontainers.image.revision` с SHA коммита.
