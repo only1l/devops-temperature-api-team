@@ -1,0 +1,6 @@
+**
+!Dockerfile
+!app/
+!app/*.py
+app/__pycache__/
+app/**/*.pyc
