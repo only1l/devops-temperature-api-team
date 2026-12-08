@@ -30,7 +30,21 @@ python -m ruff check .
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions выполняет эти проверки при push в `main` и в pull request с целевой веткой `main`. Ошибка теста или замечание Ruff приводят к неуспешному завершению задания. [Конфигурация CI](.github/workflows/ci.yml) · [История проверок](https://github.com/only1l/devops-temperature-api-team/actions)
+GitHub Actions выполняет эти проверки в pull request с целевой веткой `main`, при push в `main` и `demo/ci-regression`, а также для тегов `v*`. Ошибка теста или замечание Ruff останавливают сборку образа. [Конфигурация CI](.github/workflows/ci.yml) · [История проверок](https://github.com/only1l/devops-temperature-api-team/actions)
+
+### Образ и результаты CI
+
+После тестов задание `integration` собирает образ с тегом `sha-<SHA>`, запускает Compose и проверяет версию API и перевод 20 °C в 68 °F. SHA соответствует исходникам, которые проверил GitHub Actions. Для pull request это может быть временный коммит слияния. На стенде с мониторингом CI подаёт 10 запросов в секунду в течение 30 секунд и проверяет панели Grafana через Prometheus. Для push и тегов эта проверка обязательна. В pull request она включается, если файлы мониторинга или проверочные скрипты есть в целевой ветке либо в результате слияния.
+
+CI сохраняет образ с двумя тегами, удаляет локальные теги на runner, загружает архив и запускает восстановленный образ. В разделе **Artifacts** успешного запуска можно скачать `temperature-api-team-<SHA>`. Архив хранится 30 дней. После распаковки выполните команды в каталоге с `SHA256SUMS` и `temperature-api-team.tar.gz`.
+
+```sh
+sha256sum -c SHA256SUMS
+docker load -i temperature-api-team.tar.gz
+docker run --rm -p 127.0.0.1:18081:8000 temperature-api-team:v1.0.0
+```
+
+В PowerShell для проверки суммы используйте `Get-FileHash .\temperature-api-team.tar.gz` и сравните результат с `SHA256SUMS`. После запуска откройте [проверку работоспособности восстановленного API](http://127.0.0.1:18081/health). В том же артефакте находятся результаты проверки API и, при запуске мониторинга, файлы `load.json` и `monitoring.json`.
 
 ## Запуск в Docker Compose
 
