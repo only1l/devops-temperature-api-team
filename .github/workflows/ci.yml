@@ -2,7 +2,8 @@ name: DevOps CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, demo/ci-regression]
+    tags: ['v*']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -31,3 +32,87 @@ jobs:
         run: python -m ruff check --output-format=github .
       - name: Run unit and HTTP tests
         run: python -m unittest discover -s tests -v
+
+  integration:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      VCS_REF: ${{ github.sha }}
+      IMAGE_TAG: sha-${{ github.sha }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - name: Build the versioned API image
+        run: |
+          version=$(cat VERSION)
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "v$version"; fi
+          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+          APP_VERSION="$version" docker compose build api
+      - name: Start Compose and test the API
+        run: |
+          mkdir -p dist
+          docker compose up -d --no-build --wait --wait-timeout 180
+          docker compose ps > dist/compose.txt
+          curl -fsS http://127.0.0.1:8000/health > dist/health.json
+          curl -fsS 'http://127.0.0.1:8000/api/convert?value=20&from=c&to=f' > dist/convert.json
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          assert json.loads(Path("dist/health.json").read_text()) == {"status": "ok", "version": os.environ["APP_VERSION"]}
+          assert json.loads(Path("dist/convert.json").read_text())["result"] == 68
+          PY
+      - name: Check whether the PR contains or removes monitoring
+        if: github.event_name == 'pull_request'
+        id: monitoring
+        run: |
+          base_files=$(git ls-tree --name-only HEAD^1 -- monitoring tools)
+          merged_files=$(git ls-tree --name-only HEAD -- monitoring tools)
+          if [[ -n "$base_files$merged_files" ]]; then echo "required=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Verify load, Prometheus and Grafana
+        if: github.event_name != 'pull_request' || steps.monitoring.outputs.required == 'true'
+        run: |
+          python tools/load_test.py --seconds 30 --rate 10 --workers 4 --output dist/load.json
+          python tools/verify_monitoring.py > dist/monitoring.json
+      - name: Save and restore the image
+        run: |
+          ref="temperature-api-team:$IMAGE_TAG"
+          release="temperature-api-team:v$APP_VERSION"
+          docker tag "$ref" "$release"
+          docker save "$ref" "$release" | gzip -1 > dist/temperature-api-team.tar.gz
+          (cd dist && sha256sum temperature-api-team.tar.gz > SHA256SUMS)
+          docker compose down
+          docker image rm "$ref" "$release"
+          docker load -i dist/temperature-api-team.tar.gz
+          test "$(docker image inspect "$ref" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$VCS_REF"
+          docker run -d --name team-api-restore -p 127.0.0.1:18081:8000 "$release"
+          for attempt in {1..45}; do
+            if [[ "$(docker inspect --format '{{.State.Health.Status}}' team-api-restore)" == healthy ]]; then break; fi
+            sleep 1
+          done
+          test "$(docker inspect --format '{{.State.Health.Status}}' team-api-restore)" = healthy
+          curl -fsS http://127.0.0.1:18081/health > dist/restore-health.json
+          python -c 'import json, os; assert json.load(open("dist/restore-health.json")) == {"status": "ok", "version": os.environ["APP_VERSION"]}'
+      - name: Upload the image and verification results
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: temperature-api-team-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail 100
+      - name: Stop the test environment
+        if: always()
+        run: |
+          docker rm -f team-api-restore || true
+          docker compose down -v
