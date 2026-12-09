@@ -1,0 +1,91 @@
+{
+  "started_at_utc": "2026-12-09T22:25:30+00:00",
+  "client_os": "Linux",
+  "client_python": "3.14.10",
+  "target": "http://127.0.0.1:18182",
+  "service_version": "1.0.0",
+  "duration_target_s": 60,
+  "elapsed_s": 60.0,
+  "target_rps": 10,
+  "workers": 4,
+  "scheduled": 600,
+  "requests": 600,
+  "achieved_rps": 10.0,
+  "skipped_busy": 0,
+  "unexpected": 0,
+  "error_examples": [],
+  "latency_ms": {
+    "mean": 1.38,
+    "p50": 1.314,
+    "p95": 1.963,
+    "p99": 3.079,
+    "max": 3.827
+  },
+  "scenarios": {
+    "convert": {
+      "path": "/api/convert?value=20&from=c&to=f",
+      "expected_status": 200,
+      "requests": 360,
+      "unexpected": 0,
+      "status_counts": {
+        "200": 360
+      },
+      "latency_ms": {
+        "mean": 1.388,
+        "p50": 1.314,
+        "p95": 2.001,
+        "p99": 3.438,
+        "max": 3.827
+      },
+      "example_body": {
+        "value": 20.0,
+        "from": "c",
+        "to": "f",
+        "result": 68.0
+      }
+    },
+    "health": {
+      "path": "/health",
+      "expected_status": 200,
+      "requests": 180,
+      "unexpected": 0,
+      "status_counts": {
+        "200": 180
+      },
+      "latency_ms": {
+        "mean": 1.368,
+        "p50": 1.283,
+        "p95": 1.83,
+        "p99": 3.227,
+        "max": 3.62
+      },
+      "example_body": {
+        "status": "ok",
+        "version": "1.0.0"
+      }
+    },
+    "invalid_value": {
+      "path": "/api/convert?value=bad&from=c&to=f",
+      "expected_status": 400,
+      "requests": 60,
+      "unexpected": 0,
+      "status_counts": {
+        "400": 60
+      },
+      "latency_ms": {
+        "mean": 1.369,
+        "p50": 1.342,
+        "p95": 1.88,
+        "p99": 2.576,
+        "max": 2.576
+      },
+      "example_body": {
+        "error": "value must be a finite number"
+      }
+    }
+  },
+  "server_http_requests_delta_by_status": {
+    "200": 540,
+    "400": 60
+  }
+}
