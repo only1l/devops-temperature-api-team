@@ -1,0 +1,4 @@
+NAME                                IMAGE                                                               COMMAND                  SERVICE      CREATED         STATUS                   PORTS
+temperature-api-team-api-1          temperature-api-team:sha-57a0ad800aab950b338a38f962bcd27a99ce7bf7   "python -m app.server"   api          9 seconds ago   Up 5 seconds (healthy)   127.0.0.1:8000->8000/tcp
+temperature-api-team-grafana-1      grafana/grafana:12.3.1                                              "/run.sh"                grafana      9 seconds ago   Up 5 seconds             127.0.0.1:3000->3000/tcp
+temperature-api-team-prometheus-1   prom/prometheus:v3.5.1                                              "/bin/prometheus --c…"   prometheus   9 seconds ago   Up 5 seconds             127.0.0.1:9090->9090/tcp
