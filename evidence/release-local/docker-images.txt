@@ -1,0 +1,3 @@
+REPOSITORY	TAG	IMAGE ID
+temperature-api-team	sha-57a0ad800aab950b338a38f962bcd27a99ce7bf7	sha256:0df6c244df9c24513ceb63bc7647b27362b59692bdc2c4ac4279e0e8f015ec10
+temperature-api-team	v1.0.0	sha256:0df6c244df9c24513ceb63bc7647b27362b59692bdc2c4ac4279e0e8f015ec10

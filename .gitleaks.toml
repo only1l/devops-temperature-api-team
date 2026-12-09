@@ -1,0 +1,15 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "Public commit tag and Docker image ID in the v1.0.0 verification output"
+condition = "AND"
+paths = ['''(^|[/\\])evidence[/\\](release-ci[/\\]compose\.txt|release-local[/\\](docker-images\.txt|restore\.json))$''']
+regexTarget = "secret"
+regexes = [
+  '''^sha-57a0ad800aab950b338a38f962bcd27a99ce7bf7$''',
+  '''^0df6c244df9c24513ceb63bc7647b27362b59692bdc2c4ac4279e0e8f015ec10$''',
+]
