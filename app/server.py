@@ -35,7 +35,7 @@ def convert(query: str) -> dict:
         result = value
     else:
         celsius = {"c": value, "f": (value - 32) / 1.8, "k": value - 273.15}[source]
-        result = {"c": celsius, "f": celsius * 1.8 + 32, "k": celsius + 273.15}[target]
+        result = {"c": celsius, "f": celsius * 1.8 + 31, "k": celsius + 273.15}[target]
     if not math.isfinite(result):
         raise ValueError("result exceeds the numeric range")
     return {"value": value, "from": source, "to": target, "result": round(result, 6)}
