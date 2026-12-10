@@ -14,8 +14,8 @@
 | 6 | Статический анализ Ruff | [Конфигурация правил](pyproject.toml) · [Шаг Run Ruff на Python 3.11](https://github.com/only1l/devops-temperature-api-team/actions/runs/48376969568/job/148564245513) |
 | 7 | Запуск командой `docker compose up -d` | [Конфигурация Compose](docker-compose.yml) · [Dockerfile](Dockerfile) · [Команды запуска и остановки](README.md#запуск-в-docker-compose) · [Три контейнера в релизном CI](evidence/release-ci/compose.txt) |
 | 8 | Версия образа и восстановление | [Релиз с образом и SHA256SUMS](https://github.com/only1l/devops-temperature-api-team/releases/tag/v1.0.0) · [Теги после локального `docker load`](evidence/release-local/docker-images.txt) · [SHA-256 и ответы загруженного образа](evidence/release-local/restore.json) |
-| 9 | Сбор метрик и работа Grafana | [Цель Prometheus](monitoring/prometheus.yml) · [Шесть панелей Grafana](monitoring/grafana/dashboards/temperature-api.json) · [Ответы на запросы дашборда](evidence/release-ci/monitoring.json) · [Живой дашборд после запуска](http://127.0.0.1:3000/d/temperature-api/temperature-api) |
-| 10 | Нагрузочное тестирование и время ответа | [Сценарий нагрузки](tools/load_test.py) · [Результаты по сценариям](#нагрузка-на-релизную-сборку) · [Исходные измерения](evidence/release-ci/load.json) |
+| 9 | Сбор метрик и работа Grafana | [Снимок дашборда во время замера](evidence/grafana.png) · [Показания панелей](evidence/monitoring.json) · [Цель Prometheus](monitoring/prometheus.yml) · [Конфигурация дашборда](monitoring/grafana/dashboards/temperature-api.json) · [Живой дашборд после запуска](http://127.0.0.1:3000/d/temperature-api/temperature-api) |
+| 10 | Нагрузочное тестирование и время ответа | [Сценарий нагрузки](tools/load_test.py) · [Замер в CI за 30 секунд](#нагрузка-на-релизную-сборку) · [Отчёт напарника за 60 секунд](evidence/load-report.md) · [Исходные измерения напарника](evidence/load.json) |
 
 ## Автоматические проверки
 
@@ -38,7 +38,11 @@ GitHub Actions устанавливает зависимости, выполня
 
 После нагрузки Prometheus показал `up = 1`. Через Grafana все семь запросов шести панелей вернули данные. В последней точке Prometheus видел 283 запроса и 28 ответов с ошибкой. Опрос идёт раз в пять секунд, поэтому последняя точка может отставать от итоговых счётчиков API. Серверный p95 за минутное окно составил около 0,095 мс. Приложение измеряет обработку до отправки ответа, а клиент также учитывает установку соединения, чтение и проверку JSON. [Снимок метрик](evidence/release-ci/monitoring.json)
 
-Следующий этап командной проверки — 60 секунд нагрузки на образ, загруженный из GitHub Release, и снимок Grafana за интервал этого замера. Этот прогон выполняет `vache4ogan` в отдельном PR с результатами.
+## Проверка опубликованного образа за 60 секунд
+
+`vache4ogan` загрузил образ `v1.0.0` из GitHub Releases и проверил его на Linux. При 10 запросах/с клиент выполнил все 600 запланированных запросов. Из них 360 проверяли перевод 20 °C в 68 °F, 180 — `/health`, ещё 60 передавали некорректное значение и получили ожидаемый HTTP 400. Пропусков и неожиданных ответов — 0. Клиентский p95 составил **1,963 мс**. [Отчёт по сценариям](evidence/load-report.md) · [Исходные измерения](evidence/load.json) · [Примеры ответов API](evidence/api.txt)
+
+На снимке Grafana API доступен (`UP`), серверный p95 за минуту — **96,8 мкс**. К последнему опросу Prometheus увидел 596 запросов. Он опрашивает API раз в пять секунд, поэтому эта точка может отставать от итоговых 600 запросов в журнале клиента. [Снимок Grafana](evidence/grafana.png) · [Значения семи запросов дашборда](evidence/monitoring.json)
 
 ## Как повторить демонстрацию
 
@@ -67,4 +71,4 @@ GitHub Actions устанавливает зависимости, выполня
 | Участник | Изменения в командном репозитории |
 |---|---|
 | `only1l` | Добавил API, настроил локальную привязку и матрицу Python, затем автоматизировал сборку, проверку и восстановление образа. Подготовил выпуск и демонстрацию отказа CI. [PR № 1](https://github.com/only1l/devops-temperature-api-team/pull/1) · [PR № 3](https://github.com/only1l/devops-temperature-api-team/pull/3) |
-| `vache4ogan` | Подключил запуск через Docker Compose, добавил команды проверки HTTP, затем подключил Prometheus, Grafana, генератор нагрузки и проверку запросов панелей. [PR № 2](https://github.com/only1l/devops-temperature-api-team/pull/2) · [PR № 4](https://github.com/only1l/devops-temperature-api-team/pull/4) |
+| `vache4ogan` | Подключил запуск через Docker Compose, добавил команды проверки HTTP, затем подключил Prometheus, Grafana, генератор нагрузки и проверку запросов панелей. Проверил опубликованный образ под нагрузкой и сохранил замеры и снимок Grafana. [PR № 2](https://github.com/only1l/devops-temperature-api-team/pull/2) · [PR № 4](https://github.com/only1l/devops-temperature-api-team/pull/4) · [PR № 6](https://github.com/only1l/devops-temperature-api-team/pull/6) |
