@@ -1,0 +1,11 @@
+GET http://127.0.0.1:18182/health
+HTTP 200 OK
+{"status": "ok", "version": "1.0.0"}
+
+GET http://127.0.0.1:18182/api/convert?value=20&from=c&to=f
+HTTP 200 OK
+{"value": 20.0, "from": "c", "to": "f", "result": 68.0}
+
+GET http://127.0.0.1:18182/api/convert?value=bad&from=c&to=f
+HTTP 400 Bad Request
+{"error": "value must be a finite number"}
