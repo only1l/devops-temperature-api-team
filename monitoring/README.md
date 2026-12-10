@@ -1,6 +1,6 @@
 # Мониторинг Temperature API
 
-Prometheus опрашивает `api:8000/metrics` каждые 5 секунд. Grafana использует этот источник и загружает дашборд **Temperature API** при запуске. Конфигурацию, дашборд и сценарий нагрузки мы взяли из [исходного учебного проекта](https://github.com/only1l/devops-temperature-api/tree/2d78f44327f3ae37766a20a47d4efcc10b041f28).
+Prometheus опрашивает `api:8000/metrics` каждые 5 секунд. Grafana использует этот источник и загружает дашборд **Temperature API** при запуске.
 
 ## Запуск стенда
 
